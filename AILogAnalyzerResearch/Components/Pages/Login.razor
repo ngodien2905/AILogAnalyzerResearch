@@ -1,0 +1,53 @@
+@page "/login"
+@page "/access-denied"
+@inject NavigationManager Navigation
+
+<PageTitle>Sign in</PageTitle>
+
+<section style="max-width:440px;margin:2rem auto;">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <span class="eyebrow">Workspace access</span>
+                <h1 style="font-size:1.45rem;margin-bottom:0;">Sign in</h1>
+            </div>
+        </div>
+        <div class="card-body stack">
+            @if (IsDenied)
+            {
+                <div class="alert alert-error">The researcher password is required for that page.</div>
+            }
+            else if (Error)
+            {
+                <div class="alert alert-error">Invalid password, or login is not configured for this role.</div>
+            }
+
+            <form method="post" action="/auth/login" class="stack">
+                <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+                <div class="field">
+                    <label for="access-password">Shared access password</label>
+                    <input id="access-password" class="control" type="password" name="password" autocomplete="current-password" required autofocus />
+                    <small>Enter the participant or researcher password supplied by the study team.</small>
+                </div>
+                <div class="button-row">
+                    <button type="submit" class="btn-primary">Sign in</button>
+                    <a class="btn-secondary" href="/">Back</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "ReturnUrl")]
+    public string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    public bool Error { get; set; }
+
+    [SupplyParameterFromQuery(Name = "denied")]
+    public bool Denied { get; set; }
+
+    private bool IsDenied =>
+        Denied || Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("access-denied", StringComparison.OrdinalIgnoreCase);
+}

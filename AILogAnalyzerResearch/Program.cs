@@ -1,7 +1,11 @@
+using System.Security.Claims;
 using AILogAnalyzerResearch.Components;
 using AILogAnalyzerResearch.Data;
 using AILogAnalyzerResearch.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +24,19 @@ builder.Services.AddDataProtection()
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/login";
+        options.AccessDeniedPath = "/access-denied";
+        options.ExpireTimeSpan = TimeSpan.FromHours(12);
+        options.SlidingExpiration = true;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    });
+builder.Services.AddAuthorization();
+builder.Services.AddCascadingAuthenticationState();
 
 var connectionString = builder.Configuration.GetConnectionString("ResearchDb");
 builder.Services.AddDbContextFactory<ResearchDbContext>(options =>
@@ -77,6 +94,14 @@ await using (var scope = app.Services.CreateAsyncScope())
     await seeder.SeedAsync();
 }
 
+var forwardedHeadersOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+forwardedHeadersOptions.KnownNetworks.Clear();
+forwardedHeadersOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedHeadersOptions);
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
@@ -91,7 +116,43 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseStaticFiles();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
+
+app.MapPost("/auth/login", async (HttpContext httpContext, IConfiguration configuration) =>
+{
+    var form = await httpContext.Request.ReadFormAsync();
+    var password = form["password"].ToString();
+    var returnUrl = form["returnUrl"].ToString();
+
+    var role = SharedPasswordAuth.ResolveRole(password, configuration);
+    if (role is null)
+    {
+        var query = string.IsNullOrWhiteSpace(returnUrl)
+            ? "/login?error=1"
+            : $"/login?error=1&ReturnUrl={Uri.EscapeDataString(returnUrl)}";
+        return Results.Redirect(query);
+    }
+
+    var claims = new[]
+    {
+        new Claim(ClaimTypes.Name, role),
+        new Claim(ClaimTypes.Role, role)
+    };
+    var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+    await httpContext.SignInAsync(
+        CookieAuthenticationDefaults.AuthenticationScheme,
+        new ClaimsPrincipal(identity));
+
+    return Results.Redirect(SharedPasswordAuth.NormalizeLocalReturnUrl(returnUrl, role));
+});
+
+app.MapPost("/auth/logout", async (HttpContext httpContext) =>
+{
+    await httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+    return Results.Redirect("/");
+});
 
 app.MapGet("/api/submissions/{id:guid}/download", async Task<IResult> (
     Guid id,
@@ -111,7 +172,8 @@ app.MapGet("/api/submissions/{id:guid}/download", async Task<IResult> (
     {
         return Results.NotFound();
     }
-});
+})
+.RequireAuthorization(policy => policy.RequireRole(SharedPasswordAuth.ResearcherRole));
 
 app.MapGet("/api/exports/research-dataset.csv", async Task<IResult> (
     ResearchExportService exportService,
@@ -119,7 +181,8 @@ app.MapGet("/api/exports/research-dataset.csv", async Task<IResult> (
 {
     var export = await exportService.CreateCsvAsync(cancellationToken);
     return Results.File(export.Content, export.ContentType, export.FileName);
-});
+})
+.RequireAuthorization(policy => policy.RequireRole(SharedPasswordAuth.ResearcherRole));
 
 app.MapGet("/api/exports/research-dataset.xlsx", async Task<IResult> (
     ResearchExportService exportService,
@@ -127,7 +190,8 @@ app.MapGet("/api/exports/research-dataset.xlsx", async Task<IResult> (
 {
     var export = await exportService.CreateXlsxAsync(cancellationToken);
     return Results.File(export.Content, export.ContentType, export.FileName);
-});
+})
+.RequireAuthorization(policy => policy.RequireRole(SharedPasswordAuth.ResearcherRole));
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

@@ -5,7 +5,7 @@
 .participant-brand div { display:flex; flex-direction:column; }
 .participant-brand strong { font-size:.9rem; }
 .participant-brand small { color:#708095; font-size:.65rem; text-transform:uppercase; letter-spacing:.08em; }
-.participant-header nav { display:flex; gap:1.2rem; }
+.participant-header nav { display:flex; align-items:center; gap:1.2rem; }
 .participant-header nav ::deep a { color:#53667d; text-decoration:none; font-size:.78rem; font-weight:750; }
 .participant-header nav ::deep a.active { color:#1f6fc8; }
 .participant-main { max-width:1180px; margin:0 auto; padding:2.2rem clamp(1rem,4vw,3rem) 4rem; }
