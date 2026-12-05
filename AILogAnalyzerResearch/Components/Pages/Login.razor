@@ -17,7 +17,7 @@
             {
                 <div class="alert alert-error">The researcher password is required for that page.</div>
             }
-            else if (Error)
+            else if (!string.IsNullOrEmpty(Error))
             {
                 <div class="alert alert-error">Invalid password, or login is not configured for this role.</div>
             }
@@ -43,7 +43,7 @@
     public string? ReturnUrl { get; set; }
 
     [SupplyParameterFromQuery(Name = "error")]
-    public bool Error { get; set; }
+    public string? Error { get; set; }
 
     [SupplyParameterFromQuery(Name = "denied")]
     public bool Denied { get; set; }
