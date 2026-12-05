@@ -1,0 +1,24 @@
+@inject NavigationManager Navigation
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var relative = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).TrimStart('/');
+        var returnUrl = Uri.EscapeDataString(relative);
+        var isAuthenticated = false;
+
+        if (AuthenticationStateTask is not null)
+        {
+            var state = await AuthenticationStateTask;
+            isAuthenticated = state.User.Identity?.IsAuthenticated == true;
+        }
+
+        var target = isAuthenticated
+            ? $"/access-denied?ReturnUrl={returnUrl}"
+            : $"/login?ReturnUrl={returnUrl}";
+        Navigation.NavigateTo(target, forceLoad: true);
+    }
+}

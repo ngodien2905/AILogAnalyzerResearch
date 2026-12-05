@@ -1,0 +1,12 @@
+.git/
+.vs/
+.dotnet_cli/
+.tmp_doc_review/
+.env
+**/bin/
+**/obj/
+**/*.user
+**/App_Data/
+**/appsettings.Development.json
+**/appsettings.Local.json
+AILogAnalyzerResearch.Tests/

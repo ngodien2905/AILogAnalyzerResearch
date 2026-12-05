@@ -3,7 +3,7 @@
 <div class="participant-shell">
     <header class="participant-header">
         <a class="participant-brand" href="/participant"><span>AI</span><div><strong>Participant Portal</strong><small>AI Coding Research</small></div></a>
-        <nav><NavLink href="/participant" Match="NavLinkMatch.All">My workspace</NavLink><a href="/">Switch role</a></nav>
+        <nav><NavLink href="/participant" Match="NavLinkMatch.All">My workspace</NavLink><a href="/">Switch role</a><form method="post" action="/auth/logout" style="display:inline;margin:0"><button type="submit" class="btn-secondary" style="padding:.38rem .75rem">Log out</button></form></nav>
     </header>
     <main class="participant-main">@Body</main>
 </div>
