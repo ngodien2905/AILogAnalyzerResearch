@@ -8,9 +8,7 @@
     {
         var relative = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).TrimStart('/');
         var returnUrl = Uri.EscapeDataString(relative);
-        var mode = relative.StartsWith("/researcher", StringComparison.OrdinalIgnoreCase)
-            ? "researcher"
-            : "participant";
+        var isResearcherRoute = relative.StartsWith("/researcher", StringComparison.OrdinalIgnoreCase);
         var isAuthenticated = false;
 
         if (AuthenticationStateTask is not null)
@@ -20,8 +18,10 @@
         }
 
         var target = isAuthenticated
-            ? $"/access-denied?mode={mode}&ReturnUrl={returnUrl}"
-            : $"/login?mode={mode}&ReturnUrl={returnUrl}";
+            ? $"/access-denied?ReturnUrl={returnUrl}"
+            : isResearcherRoute
+                ? $"/researcher/login?ReturnUrl={returnUrl}"
+                : $"/participant/login?ReturnUrl={returnUrl}";
         Navigation.NavigateTo(target, forceLoad: true);
     }
 }

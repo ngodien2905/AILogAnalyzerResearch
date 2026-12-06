@@ -28,7 +28,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
-        options.LoginPath = "/login";
+        options.LoginPath = "/participant/login";
         options.AccessDeniedPath = "/access-denied";
         options.ExpireTimeSpan = TimeSpan.FromHours(12);
         options.SlidingExpiration = true;
@@ -129,8 +129,8 @@ app.MapPost("/auth/researcher/login", async (HttpContext httpContext, IConfigura
     if (!SharedPasswordAuth.IsResearcherPassword(password, configuration))
     {
         var query = string.IsNullOrWhiteSpace(returnUrl)
-            ? "/login?mode=researcher&error=1"
-            : $"/login?mode=researcher&error=1&ReturnUrl={Uri.EscapeDataString(returnUrl)}";
+            ? "/researcher/login?error=1"
+            : $"/researcher/login?error=1&ReturnUrl={Uri.EscapeDataString(returnUrl)}";
         return Results.Redirect(query);
     }
 
@@ -162,7 +162,7 @@ app.MapPost("/auth/participant/register", async (
     try
     {
         var participant = await accountService.RegisterAsync(request, httpContext.RequestAborted);
-        return Results.Redirect($"/login?mode=participant&registered=true&participantCode={Uri.EscapeDataString(participant.ParticipantCode)}");
+        return Results.Redirect($"/participant/login?registered=true&participantCode={Uri.EscapeDataString(participant.ParticipantCode)}");
     }
     catch (ResearchValidationException exception)
     {
@@ -182,8 +182,8 @@ app.MapPost("/auth/participant/login", async (
     if (participant is null)
     {
         var query = string.IsNullOrWhiteSpace(returnUrl)
-            ? "/login?mode=participant&error=1"
-            : $"/login?mode=participant&error=1&ReturnUrl={Uri.EscapeDataString(returnUrl)}";
+            ? "/participant/login?error=1"
+            : $"/participant/login?error=1&ReturnUrl={Uri.EscapeDataString(returnUrl)}";
         return Results.Redirect(query);
     }
 

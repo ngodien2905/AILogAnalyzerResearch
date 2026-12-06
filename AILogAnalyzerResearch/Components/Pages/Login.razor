@@ -1,78 +1,51 @@
 @page "/login"
-@page "/access-denied"
-@inject NavigationManager Navigation
+@page "/participant/login"
 
-<PageTitle>Sign in</PageTitle>
+<PageTitle>Participant sign in</PageTitle>
 
 <section class="auth-shell">
     <div class="auth-intro">
-        <span class="eyebrow">Research study access</span>
-        <h1>@(IsResearcherMode ? "Researcher sign in" : "Participant sign in")</h1>
-        <p>@(IsResearcherMode
-            ? "Use the researcher password configured by the study administrator."
-            : "Sign in with the email and password you created from the survey invitation.")</p>
+        <span class="eyebrow">Student participant access</span>
+        <h1>Participant sign in</h1>
+        <p>Sign in with the email and password you created from the survey invitation.</p>
     </div>
 
     <div class="card auth-card">
-        <div class="auth-switch">
-            <a class="@(!IsResearcherMode ? "active" : null)" href="/login?mode=participant">Participant</a>
-            <a class="@(IsResearcherMode ? "active" : null)" href="/login?mode=researcher">Researcher</a>
+        <div class="card-header">
+            <div><h2>Open your participant workspace</h2><p>Your account only shows tasks assigned to your Participant ID</p></div>
+            <span class="badge badge-blue">Participant</span>
         </div>
         <div class="card-body stack">
-            @if (IsDenied)
+            @if (!string.IsNullOrEmpty(Error))
             {
-                <div class="alert alert-error">Your account does not have permission to open that workspace.</div>
-            }
-            else if (!string.IsNullOrEmpty(Error))
-            {
-                <div class="alert alert-error">@(IsResearcherMode ? "Invalid researcher password." : "Invalid email or password.")</div>
+                <div class="alert alert-error">Invalid email or password.</div>
             }
             else if (Registered)
             {
                 <div class="alert alert-success">Registration completed. Your participant ID is <strong>@ParticipantCode</strong>. Sign in with your new account.</div>
             }
 
-            @if (IsResearcherMode)
-            {
-                <form method="post" action="/auth/researcher/login" class="stack">
-                    <input type="hidden" name="returnUrl" value="@ReturnUrl" />
-                    <div class="field">
-                        <label for="researcher-password">Researcher password</label>
-                        <input id="researcher-password" class="control" type="password" name="password" autocomplete="current-password" required autofocus />
-                        <small>This password is shared only with authorized research staff.</small>
-                    </div>
-                    <div class="button-row">
-                        <button type="submit" class="btn-primary">Open researcher workspace</button>
-                        <a class="btn-secondary" href="/">Back</a>
-                    </div>
-                </form>
-            }
-            else
-            {
-                <form method="post" action="/auth/participant/login" class="stack">
-                    <input type="hidden" name="returnUrl" value="@ReturnUrl" />
-                    <div class="field">
-                        <label for="participant-email">Email address</label>
-                        <input id="participant-email" class="control" type="email" name="email" maxlength="254" autocomplete="email" required autofocus />
-                    </div>
-                    <div class="field">
-                        <label for="participant-password">Password</label>
-                        <input id="participant-password" class="control" type="password" name="password" autocomplete="current-password" required />
-                    </div>
-                    <div class="button-row">
-                        <button type="submit" class="btn-primary">Open my workspace</button>
-                        <a class="btn-secondary" href="/participant/register">Create account</a>
-                    </div>
-                </form>
-            }
+            <form method="post" action="/auth/participant/login" class="stack">
+                <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+                <div class="field">
+                    <label for="participant-email">Email address</label>
+                    <input id="participant-email" class="control" type="email" name="email" maxlength="254" autocomplete="email" required autofocus />
+                </div>
+                <div class="field">
+                    <label for="participant-password">Password</label>
+                    <input id="participant-password" class="control" type="password" name="password" autocomplete="current-password" required />
+                </div>
+                <div class="button-row">
+                    <button type="submit" class="btn-primary">Open my workspace</button>
+                    <a class="btn-secondary" href="/participant/register">Create participant account</a>
+                    <a class="auth-back-link" href="/">Back to role selection</a>
+                </div>
+            </form>
         </div>
     </div>
 </section>
 
-@if (!IsResearcherMode)
-{
-    <ParticipantHelp @rendermode="InteractiveServer" />
-}
+<ParticipantHelp @rendermode="InteractiveServer" />
 
 @code {
     [SupplyParameterFromQuery(Name = "ReturnUrl")]
@@ -81,19 +54,9 @@
     [SupplyParameterFromQuery(Name = "error")]
     public string? Error { get; set; }
 
-    [SupplyParameterFromQuery(Name = "mode")]
-    public string? Mode { get; set; }
-
     [SupplyParameterFromQuery(Name = "registered")]
     public bool Registered { get; set; }
 
     [SupplyParameterFromQuery(Name = "participantCode")]
     public string? ParticipantCode { get; set; }
-
-    [SupplyParameterFromQuery(Name = "denied")]
-    public bool Denied { get; set; }
-
-    private bool IsResearcherMode => string.Equals(Mode, "researcher", StringComparison.OrdinalIgnoreCase);
-    private bool IsDenied =>
-        Denied || Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("access-denied", StringComparison.OrdinalIgnoreCase);
 }

@@ -1,0 +1,45 @@
+@page "/researcher/login"
+
+<PageTitle>Researcher sign in</PageTitle>
+
+<section class="auth-shell researcher-auth-shell">
+    <div class="auth-intro">
+        <span class="eyebrow">Research team access</span>
+        <h1>Researcher sign in</h1>
+        <p>Use the researcher password configured by the study administrator.</p>
+    </div>
+
+    <div class="card auth-card researcher-auth-card">
+        <div class="card-header">
+            <div><h2>Open the research console</h2><p>Manage participants, evidence review and assessments</p></div>
+            <span class="badge badge-green">Researcher</span>
+        </div>
+        <div class="card-body stack">
+            @if (!string.IsNullOrEmpty(Error))
+            {
+                <div class="alert alert-error">Invalid researcher password.</div>
+            }
+
+            <form method="post" action="/auth/researcher/login" class="stack">
+                <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+                <div class="field">
+                    <label for="researcher-password">Researcher password</label>
+                    <input id="researcher-password" class="control" type="password" name="password" autocomplete="current-password" required autofocus />
+                    <small>This password is shared only with authorized research staff.</small>
+                </div>
+                <div class="button-row">
+                    <button type="submit" class="btn-primary researcher-login-button">Open researcher workspace</button>
+                    <a class="auth-back-link" href="/">Back to role selection</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "ReturnUrl")]
+    public string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? Error { get; set; }
+}
