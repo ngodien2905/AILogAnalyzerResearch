@@ -1,7 +1,10 @@
 @page "/participant"
-@attribute [Authorize(Roles = "Researcher,Participant")]
+@attribute [Authorize(Roles = "Participant")]
 @layout ParticipantLayout
 @rendermode InteractiveServer
+@using System.Security.Claims
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ParticipantAccountService AccountService
 @inject ResearchCatalogService CatalogService
 @inject ResearchInteractionService InteractionService
 @inject ResearchSubmissionService SubmissionService
@@ -9,26 +12,64 @@
 <PageTitle>Participant Portal</PageTitle>
 
 <div class="participant-heading">
-    <div><span class="eyebrow">Student / Participant</span><h1>Submit your research evidence</h1><p>Use your anonymous participant ID. Select an assigned task before recording AI interactions or uploading files.</p></div>
-    <span class="privacy-chip">Anonymous data only</span>
+    <div>
+        <span class="eyebrow">Student / Participant</span>
+        <h1>Submit your research evidence</h1>
+        <p>Your signed-in account controls which assignments you can access. You no longer need to select a participant identity.</p>
+    </div>
+    @if (participant is not null)
+    {
+        <span class="privacy-chip">@participant.ParticipantCode · @participant.Course</span>
+    }
 </div>
 
-@if (message is not null) { <div class="alert @(messageIsError ? "alert-error" : "alert-success")">@message</div> }
+@if (message is not null)
+{
+    <div class="alert @(messageIsError ? "alert-error" : "alert-success")">@message</div>
+}
 
 @if (isLoading)
 {
-    <div class="loading">Loading participant assignments…</div>
+    <div class="loading">Loading your participant workspace…</div>
+}
+else if (participant is null)
+{
+    <div class="card empty-state">Your participant account could not be loaded. Sign out and sign in again.</div>
 }
 else if (assignments.Count == 0)
 {
-    <div class="card empty-state">No participant assignments are available. Ask the research team to create your assignment.</div>
+    <section class="card waiting-card">
+        <div class="waiting-icon">✓</div>
+        <span class="eyebrow">Registration complete</span>
+        <h2>Your participant account is ready</h2>
+        <p>The research team has not assigned a coding task to <strong>@participant.ParticipantCode</strong> yet. You can return after receiving the task notification.</p>
+        <div class="identity-summary">
+            <div><span>Internal participant ID</span><strong class="code">@participant.Id</strong></div>
+            <div><span>Participant ID</span><strong>@participant.ParticipantCode</strong></div>
+            <div><span>Course code</span><strong>@participant.Course</strong></div>
+        </div>
+    </section>
 }
 else
 {
     <section class="card participant-selector">
-        <div><span class="step-number">1</span><div><strong>Identify your assignment</strong><small>No names or student IDs are stored here.</small></div></div>
-        <div class="field"><label for="participant-id">Anonymous participant ID</label><select id="participant-id" class="control" @bind="selectedParticipantId" @bind:after="ParticipantChanged">@foreach (var participant in Participants) { <option value="@participant.Id">@participant.ParticipantCode · @participant.Course</option> }</select></div>
-        <div class="field"><label for="participant-task">Assigned coding task</label><select id="participant-task" class="control" @bind="selectedAssignmentId" @bind:after="RefreshEvidenceAsync">@foreach (var assignment in ParticipantAssignments) { <option value="@assignment.Id">@assignment.CodingTask.TaskCode · @assignment.CodingTask.Title</option> }</select></div>
+        <div>
+            <span class="step-number">1</span>
+            <div><strong>Your assigned work</strong><small>Account: @participant.ParticipantCode</small></div>
+        </div>
+        <div class="participant-account-chip">
+            <span>Course</span>
+            <strong>@participant.Course</strong>
+        </div>
+        <div class="field">
+            <label for="participant-task">Assigned coding task</label>
+            <select id="participant-task" class="control" @bind="selectedAssignmentId" @bind:after="RefreshEvidenceAsync">
+                @foreach (var assignment in assignments)
+                {
+                    <option value="@assignment.Id">@assignment.CodingTask.TaskCode · @assignment.CodingTask.Title</option>
+                }
+            </select>
+        </div>
     </section>
 
     @if (SelectedAssignment is not null)
@@ -37,7 +78,7 @@ else
             <div class="stack">
                 <section class="card task-brief">
                     <div class="card-header"><div><h2>@SelectedAssignment.CodingTask.TaskCode · @SelectedAssignment.CodingTask.Title</h2><p>Your assigned programming task</p></div><span class="badge badge-blue">Active</span></div>
-                    <div class="card-body"><p>@(SelectedAssignment.CodingTask.Description ?? "Follow the task instructions provided by the research team.")</p><div class="scope-note"><strong>Testing scope</strong><span>Submit your source and testing evidence with the task. This MVP records files but does not compile or execute code online.</span></div></div>
+                    <div class="card-body"><p>@(SelectedAssignment.CodingTask.Description ?? "Follow the task instructions provided by the research team.")</p><div class="scope-note"><strong>Testing scope</strong><span>Submit your source and testing evidence with the task. This application records files but does not compile or execute code online.</span></div></div>
                 </section>
 
                 <section class="card">
@@ -56,7 +97,7 @@ else
                     <div class="card-header"><div><h2><span class="step-number small">3</span> Import AI log file</h2><p>Use an export from the browser collector or a supported file</p></div></div>
                     <div class="card-body upload-area">
                         <InputFile OnChange="SelectLogFile" accept=".json,.csv,.txt" />
-                        <div><strong>@(logFile?.Name ?? "Choose JSON, CSV or TXT")</strong><span>Maximum 10 MB. Rows without IDs use the selected participant and task.</span></div>
+                        <div><strong>@(logFile?.Name ?? "Choose JSON, CSV or TXT")</strong><span>Maximum 10 MB. Every row is attached to your selected assignment.</span></div>
                         <button class="btn-secondary" disabled="@(isSaving || logFile is null)" @onclick="ImportLogAsync">Import log</button>
                     </div>
                 </section>
@@ -86,7 +127,7 @@ else
                 </section>
                 <section class="card">
                     <div class="card-header"><div><h2>Before you submit</h2></div></div>
-                    <div class="checklist"><span><i>1</i> Confirm the anonymous ID and task.</span><span><i>2</i> Include complete prompt–response pairs.</span><span><i>3</i> Remove personal information from files.</span><span><i>4</i> Mark only the final source submission as final.</span></div>
+                    <div class="checklist"><span><i>1</i> Confirm the selected task.</span><span><i>2</i> Include complete prompt–response pairs.</span><span><i>3</i> Remove personal information from files.</span><span><i>4</i> Mark only the final source submission as final.</span></div>
                 </section>
             </aside>
         </div>
@@ -94,12 +135,11 @@ else
 }
 
 @code {
+    private Participant? participant;
     private IReadOnlyList<TaskAssignment> assignments = [];
-    private IReadOnlyList<InteractionReviewItem> allLogs = [];
-    private IReadOnlyList<SourceSubmission> allSubmissions = [];
     private IReadOnlyList<InteractionReviewItem> taskLogs = [];
     private IReadOnlyList<SourceSubmission> taskSubmissions = [];
-    private Guid selectedParticipantId;
+    private Guid participantId;
     private Guid selectedAssignmentId;
     private string platform = "ChatGPT";
     private AiPlan plan = AiPlan.Unknown;
@@ -114,37 +154,47 @@ else
     private string? message;
     private bool messageIsError;
 
-    private IReadOnlyList<Participant> Participants => assignments.Select(x => x.Participant).DistinctBy(x => x.Id).OrderBy(x => x.ParticipantCode).ToList();
-    private IReadOnlyList<TaskAssignment> ParticipantAssignments => assignments.Where(x => x.ParticipantId == selectedParticipantId).OrderBy(x => x.CodingTask.TaskCode).ToList();
     private TaskAssignment? SelectedAssignment => assignments.FirstOrDefault(x => x.Id == selectedAssignmentId);
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            assignments = await CatalogService.GetAssignmentsAsync();
-            selectedParticipantId = Participants.FirstOrDefault()?.Id ?? Guid.Empty;
-            selectedAssignmentId = ParticipantAssignments.FirstOrDefault()?.Id ?? Guid.Empty;
+            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var idClaim = authenticationState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!Guid.TryParse(idClaim, out participantId))
+            {
+                SetMessage("Your sign-in session does not contain a participant ID. Sign out and sign in again.", true);
+                return;
+            }
+
+            participant = await AccountService.GetParticipantAsync(participantId);
+            assignments = await CatalogService.GetAssignmentsForParticipantAsync(participantId);
+            selectedAssignmentId = assignments.FirstOrDefault()?.Id ?? Guid.Empty;
             await RefreshEvidenceAsync();
         }
-        catch (Exception exception) { SetMessage($"Could not load participant assignments: {exception.Message}", true); }
-        finally { isLoading = false; }
-    }
-
-    private async Task ParticipantChanged()
-    {
-        selectedAssignmentId = ParticipantAssignments.FirstOrDefault()?.Id ?? Guid.Empty;
-        await RefreshEvidenceAsync();
+        catch (Exception exception)
+        {
+            SetMessage($"Could not load your participant workspace: {exception.Message}", true);
+        }
+        finally
+        {
+            isLoading = false;
+        }
     }
 
     private async Task RefreshEvidenceAsync()
     {
         var selected = SelectedAssignment;
-        if (selected is null) { taskLogs = []; taskSubmissions = []; return; }
-        allLogs = await InteractionService.GetReviewQueueAsync();
-        allSubmissions = await SubmissionService.GetSubmissionsAsync();
-        taskLogs = allLogs.Where(x => x.ParticipantCode == selected.Participant.ParticipantCode && x.TaskCode == selected.CodingTask.TaskCode).ToList();
-        taskSubmissions = allSubmissions.Where(x => x.TaskAssignmentId == selected.Id).ToList();
+        if (selected is null)
+        {
+            taskLogs = [];
+            taskSubmissions = [];
+            return;
+        }
+
+        taskLogs = await InteractionService.GetParticipantInteractionsAsync(participantId, selected.Id);
+        taskSubmissions = await SubmissionService.GetParticipantSubmissionsAsync(participantId, selected.Id);
     }
 
     private async Task SaveInteractionAsync()
@@ -153,13 +203,18 @@ else
         if (selected is null) { SetMessage("Select an assigned task first.", true); return; }
         await RunActionAsync(async () =>
         {
-            await InteractionService.AddManualAsync(new(selected.Id, platform, plan, prompt, response, PreliminaryCategory: category));
-            prompt = string.Empty; response = string.Empty; category = UsageCategory.Unclassified;
+            await InteractionService.AddManualForParticipantAsync(
+                participantId,
+                new CreateInteractionRequest(selected.Id, platform, plan, prompt, response, PreliminaryCategory: category));
+            prompt = string.Empty;
+            response = string.Empty;
+            category = UsageCategory.Unclassified;
             SetMessage("Your AI interaction was recorded for researcher review.");
         });
     }
 
     private void SelectLogFile(InputFileChangeEventArgs args) { logFile = args.File; message = null; }
+
     private async Task ImportLogAsync()
     {
         var selected = SelectedAssignment;
@@ -167,13 +222,14 @@ else
         await RunActionAsync(async () =>
         {
             await using var stream = logFile.OpenReadStream(10 * 1024 * 1024);
-            var result = await InteractionService.ImportAsync(stream, logFile.Name, selected.Participant.ParticipantCode, selected.CodingTask.TaskCode);
+            var result = await InteractionService.ImportForParticipantAsync(stream, logFile.Name, participantId, selected.Id);
             SetMessage($"Imported {result.ImportedRows} interactions. Skipped {result.DuplicateRows} duplicates and rejected {result.RejectedRows} rows.");
             logFile = null;
         });
     }
 
     private void SelectSourceFile(InputFileChangeEventArgs args) { sourceFile = args.File; message = null; }
+
     private async Task SubmitSourceAsync()
     {
         var selected = SelectedAssignment;
@@ -181,7 +237,13 @@ else
         await RunActionAsync(async () =>
         {
             await using var stream = sourceFile.OpenReadStream(ResearchSubmissionService.MaximumFileSize);
-            await SubmissionService.SubmitAsync(selected.Id, stream, sourceFile.Name, sourceFile.ContentType, isFinalSubmission);
+            await SubmissionService.SubmitForParticipantAsync(
+                participantId,
+                selected.Id,
+                stream,
+                sourceFile.Name,
+                sourceFile.ContentType,
+                isFinalSubmission);
             SetMessage($"{sourceFile.Name} was uploaded successfully.");
             sourceFile = null;
         });

@@ -219,3 +219,108 @@ BEGIN
     END IF;
 END $EF$;
 COMMIT;
+START TRANSACTION;
+
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    ALTER TABLE participants ALTER COLUMN participant_code TYPE character varying(32);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    ALTER TABLE participants ALTER COLUMN course TYPE character varying(6);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    ALTER TABLE participants ADD email character varying(254);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    ALTER TABLE participants ADD last_login_at timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    ALTER TABLE participants ADD normalized_email character varying(254);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    ALTER TABLE participants ADD password_hash character varying(512);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    UPDATE participants
+    SET email = 'legacy-' || replace(id::text, '-', '') || '@invalid.local',
+        normalized_email = upper('legacy-' || replace(id::text, '-', '') || '@invalid.local'),
+        password_hash = 'LEGACY_ACCOUNT_REQUIRES_REGISTRATION';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    ALTER TABLE participants ALTER COLUMN email SET NOT NULL;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    ALTER TABLE participants ALTER COLUMN normalized_email SET NOT NULL;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    ALTER TABLE participants ALTER COLUMN password_hash SET NOT NULL;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    CREATE UNIQUE INDEX ix_participants_normalized_email ON participants (normalized_email);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    ALTER TABLE participants ADD CONSTRAINT ck_participant_course_not_blank CHECK (course <> '');
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    ALTER TABLE participants ADD CONSTRAINT ck_participant_email_not_blank CHECK (normalized_email <> '');
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261206144956_AddParticipantAccounts') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261206144956_AddParticipantAccounts', '8.0.11');
+    END IF;
+END $EF$;
+COMMIT;

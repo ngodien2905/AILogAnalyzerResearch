@@ -5,28 +5,6 @@ namespace AILogAnalyzerResearch.Services;
 
 public sealed class ResearchCatalogService(IDbContextFactory<ResearchDbContext> contextFactory)
 {
-    public async Task<Participant> CreateParticipantAsync(CreateParticipantRequest request, CancellationToken cancellationToken = default)
-    {
-        var code = NormalizeCode(request.ParticipantCode, 16, "Participant code");
-        var group = NormalizeOptional(request.ResearchGroup, 40, "Research group");
-
-        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        if (await db.Participants.AnyAsync(item => item.ParticipantCode == code, cancellationToken))
-        {
-            throw new ResearchValidationException($"Participant code '{code}' already exists.");
-        }
-
-        var participant = new Participant
-        {
-            ParticipantCode = code,
-            Course = request.Course,
-            ResearchGroup = group
-        };
-        db.Participants.Add(participant);
-        await db.SaveChangesAsync(cancellationToken);
-        return participant;
-    }
-
     public async Task<CodingTask> CreateCodingTaskAsync(CreateCodingTaskRequest request, CancellationToken cancellationToken = default)
     {
         var code = NormalizeCode(request.TaskCode, 24, "Task code");
@@ -90,6 +68,19 @@ public sealed class ResearchCatalogService(IDbContextFactory<ResearchDbContext> 
             .Include(item => item.CodingTask)
             .OrderBy(item => item.Participant.ParticipantCode)
             .ThenBy(item => item.CodingTask.TaskCode)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<TaskAssignment>> GetAssignmentsForParticipantAsync(
+        Guid participantId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await db.TaskAssignments.AsNoTracking()
+            .Where(item => item.ParticipantId == participantId)
+            .Include(item => item.Participant)
+            .Include(item => item.CodingTask)
+            .OrderBy(item => item.CodingTask.TaskCode)
             .ToListAsync(cancellationToken);
     }
 

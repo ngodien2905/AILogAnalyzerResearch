@@ -4,39 +4,75 @@
 
 <PageTitle>Sign in</PageTitle>
 
-<section style="max-width:440px;margin:2rem auto;">
-    <div class="card">
-        <div class="card-header">
-            <div>
-                <span class="eyebrow">Workspace access</span>
-                <h1 style="font-size:1.45rem;margin-bottom:0;">Sign in</h1>
-            </div>
+<section class="auth-shell">
+    <div class="auth-intro">
+        <span class="eyebrow">Research study access</span>
+        <h1>@(IsResearcherMode ? "Researcher sign in" : "Participant sign in")</h1>
+        <p>@(IsResearcherMode
+            ? "Use the researcher password configured by the study administrator."
+            : "Sign in with the email and password you created from the survey invitation.")</p>
+    </div>
+
+    <div class="card auth-card">
+        <div class="auth-switch">
+            <a class="@(!IsResearcherMode ? "active" : null)" href="/login?mode=participant">Participant</a>
+            <a class="@(IsResearcherMode ? "active" : null)" href="/login?mode=researcher">Researcher</a>
         </div>
         <div class="card-body stack">
             @if (IsDenied)
             {
-                <div class="alert alert-error">The researcher password is required for that page.</div>
+                <div class="alert alert-error">Your account does not have permission to open that workspace.</div>
             }
             else if (!string.IsNullOrEmpty(Error))
             {
-                <div class="alert alert-error">Invalid password, or login is not configured for this role.</div>
+                <div class="alert alert-error">@(IsResearcherMode ? "Invalid researcher password." : "Invalid email or password.")</div>
+            }
+            else if (Registered)
+            {
+                <div class="alert alert-success">Registration completed. Your participant ID is <strong>@ParticipantCode</strong>. Sign in with your new account.</div>
             }
 
-            <form method="post" action="/auth/login" class="stack">
-                <input type="hidden" name="returnUrl" value="@ReturnUrl" />
-                <div class="field">
-                    <label for="access-password">Shared access password</label>
-                    <input id="access-password" class="control" type="password" name="password" autocomplete="current-password" required autofocus />
-                    <small>Enter the participant or researcher password supplied by the study team.</small>
-                </div>
-                <div class="button-row">
-                    <button type="submit" class="btn-primary">Sign in</button>
-                    <a class="btn-secondary" href="/">Back</a>
-                </div>
-            </form>
+            @if (IsResearcherMode)
+            {
+                <form method="post" action="/auth/researcher/login" class="stack">
+                    <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+                    <div class="field">
+                        <label for="researcher-password">Researcher password</label>
+                        <input id="researcher-password" class="control" type="password" name="password" autocomplete="current-password" required autofocus />
+                        <small>This password is shared only with authorized research staff.</small>
+                    </div>
+                    <div class="button-row">
+                        <button type="submit" class="btn-primary">Open researcher workspace</button>
+                        <a class="btn-secondary" href="/">Back</a>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <form method="post" action="/auth/participant/login" class="stack">
+                    <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+                    <div class="field">
+                        <label for="participant-email">Email address</label>
+                        <input id="participant-email" class="control" type="email" name="email" maxlength="254" autocomplete="email" required autofocus />
+                    </div>
+                    <div class="field">
+                        <label for="participant-password">Password</label>
+                        <input id="participant-password" class="control" type="password" name="password" autocomplete="current-password" required />
+                    </div>
+                    <div class="button-row">
+                        <button type="submit" class="btn-primary">Open my workspace</button>
+                        <a class="btn-secondary" href="/participant/register">Create account</a>
+                    </div>
+                </form>
+            }
         </div>
     </div>
 </section>
+
+@if (!IsResearcherMode)
+{
+    <ParticipantHelp @rendermode="InteractiveServer" />
+}
 
 @code {
     [SupplyParameterFromQuery(Name = "ReturnUrl")]
@@ -45,9 +81,19 @@
     [SupplyParameterFromQuery(Name = "error")]
     public string? Error { get; set; }
 
+    [SupplyParameterFromQuery(Name = "mode")]
+    public string? Mode { get; set; }
+
+    [SupplyParameterFromQuery(Name = "registered")]
+    public bool Registered { get; set; }
+
+    [SupplyParameterFromQuery(Name = "participantCode")]
+    public string? ParticipantCode { get; set; }
+
     [SupplyParameterFromQuery(Name = "denied")]
     public bool Denied { get; set; }
 
+    private bool IsResearcherMode => string.Equals(Mode, "researcher", StringComparison.OrdinalIgnoreCase);
     private bool IsDenied =>
         Denied || Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("access-denied", StringComparison.OrdinalIgnoreCase);
 }

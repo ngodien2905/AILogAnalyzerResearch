@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: ai-log-analyzer-research
+    runtime: docker
+    repo: https://github.com/ngodien2905/AILogAnalyzerResearch.git
+    branch: main
+    dockerfilePath: ./Dockerfile
+    autoDeployTrigger: commit
+    healthCheckPath: /healthz
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__ResearchDb
+        sync: false
+      - key: Supabase__Url
+        sync: false
+      - key: Supabase__ServiceRoleKey
+        sync: false
+      - key: Supabase__StorageBucket
+        value: source-code
+      - key: Database__ApplyMigrationsOnStartup
+        value: "false"
+      - key: Auth__ResearcherPassword
+        sync: false

@@ -12,7 +12,7 @@ public sealed class ResearchInteractionServiceTests
         var factory = new TestDbContextFactory();
         var catalog = new ResearchCatalogService(factory);
         var service = new ResearchInteractionService(factory, new LogImportService());
-        var participant = await catalog.CreateParticipantAsync(new("P001", CourseCode.PRO, null));
+        var participant = await TestParticipantAccounts.RegisterAsync(factory);
         var task = await catalog.CreateCodingTaskAsync(new("T01", "Task", null));
         await catalog.AssignAsync(participant.Id, task.Id);
         var json = """
@@ -40,7 +40,7 @@ public sealed class ResearchInteractionServiceTests
         var factory = new TestDbContextFactory();
         var catalog = new ResearchCatalogService(factory);
         var service = new ResearchInteractionService(factory, new LogImportService());
-        var participant = await catalog.CreateParticipantAsync(new("P001", CourseCode.PRO, null));
+        var participant = await TestParticipantAccounts.RegisterAsync(factory);
         var task = await catalog.CreateCodingTaskAsync(new("T01", "Task", null));
         var assignment = await catalog.AssignAsync(participant.Id, task.Id);
         var interaction = await service.AddManualAsync(new(

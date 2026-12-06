@@ -33,7 +33,7 @@ public sealed class ResearchSubmissionAndMetricsTests
         var catalog = new ResearchCatalogService(factory);
         var interactionService = new ResearchInteractionService(factory, new LogImportService());
         var submissionService = new ResearchSubmissionService(factory, new MemoryFileStorageService());
-        var participant = await catalog.CreateParticipantAsync(new("P001", CourseCode.PRO, null));
+        var participant = await TestParticipantAccounts.RegisterAsync(factory);
         var task1 = await catalog.CreateCodingTaskAsync(new("T01", "Assessed", null));
         var task2 = await catalog.CreateCodingTaskAsync(new("T02", "Missing assessment", null));
         var assignment1 = await catalog.AssignAsync(participant.Id, task1.Id);
@@ -63,7 +63,7 @@ public sealed class ResearchSubmissionAndMetricsTests
     {
         var factory = new TestDbContextFactory();
         var catalog = new ResearchCatalogService(factory);
-        var participant = await catalog.CreateParticipantAsync(new("P001", CourseCode.PRO, null));
+        var participant = await TestParticipantAccounts.RegisterAsync(factory);
         var task = await catalog.CreateCodingTaskAsync(new("T01", "Task", null));
         var assignment = await catalog.AssignAsync(participant.Id, task.Id);
         return (factory, catalog, assignment);

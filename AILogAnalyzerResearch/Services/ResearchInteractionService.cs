@@ -7,6 +7,15 @@ public sealed class ResearchInteractionService(
     IDbContextFactory<ResearchDbContext> contextFactory,
     LogImportService logImportService)
 {
+    public async Task<AiInteraction> AddManualForParticipantAsync(
+        Guid participantId,
+        CreateInteractionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        await EnsureAssignmentOwnershipAsync(participantId, request.TaskAssignmentId, cancellationToken);
+        return await AddManualAsync(request, cancellationToken);
+    }
+
     public async Task<AiInteraction> AddManualAsync(CreateInteractionRequest request, CancellationToken cancellationToken = default)
     {
         var platform = ResearchCatalogService.RequireText(request.Platform, 60, "AI platform");
@@ -47,14 +56,66 @@ public sealed class ResearchInteractionService(
         string fileName,
         string? defaultParticipantCode = null,
         string? defaultTaskCode = null,
+        CancellationToken cancellationToken = default) =>
+        await ImportCoreAsync(
+            content,
+            fileName,
+            defaultParticipantCode,
+            defaultTaskCode,
+            restrictedParticipantId: null,
+            restrictedAssignmentId: null,
+            cancellationToken);
+
+    public async Task<InteractionImportResult> ImportForParticipantAsync(
+        Stream content,
+        string fileName,
+        Guid participantId,
+        Guid taskAssignmentId,
         CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var assignment = await db.TaskAssignments.AsNoTracking()
+            .Include(item => item.Participant)
+            .Include(item => item.CodingTask)
+            .FirstOrDefaultAsync(
+                item => item.Id == taskAssignmentId && item.ParticipantId == participantId,
+                cancellationToken)
+            ?? throw new ResearchNotFoundException("The selected task is not assigned to this participant.");
+
+        return await ImportCoreAsync(
+            content,
+            fileName,
+            assignment.Participant.ParticipantCode,
+            assignment.CodingTask.TaskCode,
+            participantId,
+            taskAssignmentId,
+            cancellationToken);
+    }
+
+    private async Task<InteractionImportResult> ImportCoreAsync(
+        Stream content,
+        string fileName,
+        string? defaultParticipantCode,
+        string? defaultTaskCode,
+        Guid? restrictedParticipantId,
+        Guid? restrictedAssignmentId,
+        CancellationToken cancellationToken)
     {
         var rows = await logImportService.ParseAsync(content, fileName, cancellationToken);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var assignments = await db.TaskAssignments
+        var assignmentQuery = db.TaskAssignments
             .Include(item => item.Participant)
             .Include(item => item.CodingTask)
-            .ToListAsync(cancellationToken);
+            .AsQueryable();
+        if (restrictedParticipantId is not null)
+        {
+            assignmentQuery = assignmentQuery.Where(item => item.ParticipantId == restrictedParticipantId);
+        }
+        if (restrictedAssignmentId is not null)
+        {
+            assignmentQuery = assignmentQuery.Where(item => item.Id == restrictedAssignmentId);
+        }
+        var assignments = await assignmentQuery.ToListAsync(cancellationToken);
         var assignmentByCode = assignments.ToDictionary(
             item => AssignmentKey(item.Participant.ParticipantCode, item.CodingTask.TaskCode),
             item => item,
@@ -87,9 +148,17 @@ public sealed class ResearchInteractionService(
             try
             {
                 participantCode = ResearchCatalogService.NormalizeCode(
-                    row.ParticipantCode ?? defaultParticipantCode ?? string.Empty, 16, "Participant code");
+                    restrictedParticipantId is null
+                        ? row.ParticipantCode ?? defaultParticipantCode ?? string.Empty
+                        : defaultParticipantCode ?? string.Empty,
+                    32,
+                    "Participant code");
                 taskCode = ResearchCatalogService.NormalizeCode(
-                    row.TaskCode ?? defaultTaskCode ?? string.Empty, 24, "Task code");
+                    restrictedAssignmentId is null
+                        ? row.TaskCode ?? defaultTaskCode ?? string.Empty
+                        : defaultTaskCode ?? string.Empty,
+                    24,
+                    "Task code");
             }
             catch (ResearchValidationException exception)
             {
@@ -201,6 +270,50 @@ public sealed class ResearchInteractionService(
                 item.Classification == null ? ReviewStatus.Pending : item.Classification.ReviewStatus,
                 item.Classification == null ? null : item.Classification.ReviewerNote))
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<InteractionReviewItem>> GetParticipantInteractionsAsync(
+        Guid participantId,
+        Guid taskAssignmentId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await db.AiInteractions.AsNoTracking()
+            .Where(item =>
+                item.TaskAssignmentId == taskAssignmentId &&
+                item.TaskAssignment.ParticipantId == participantId)
+            .Include(item => item.Classification)
+            .Include(item => item.TaskAssignment).ThenInclude(item => item.Participant)
+            .Include(item => item.TaskAssignment).ThenInclude(item => item.CodingTask)
+            .OrderByDescending(item => item.OccurredAt)
+            .Select(item => new InteractionReviewItem(
+                item.Id,
+                item.TaskAssignment.Participant.ParticipantCode,
+                item.TaskAssignment.CodingTask.TaskCode,
+                item.Platform,
+                item.Prompt,
+                item.Response,
+                item.OccurredAt,
+                item.IsValid,
+                item.ValidationNote,
+                item.Classification == null ? UsageCategory.Unclassified : item.Classification.Category,
+                item.Classification == null ? ReviewStatus.Pending : item.Classification.ReviewStatus,
+                item.Classification == null ? null : item.Classification.ReviewerNote))
+            .ToListAsync(cancellationToken);
+    }
+
+    private async Task EnsureAssignmentOwnershipAsync(
+        Guid participantId,
+        Guid taskAssignmentId,
+        CancellationToken cancellationToken)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        if (!await db.TaskAssignments.AnyAsync(
+                item => item.Id == taskAssignmentId && item.ParticipantId == participantId,
+                cancellationToken))
+        {
+            throw new ResearchNotFoundException("The selected task is not assigned to this participant.");
+        }
     }
 
     private static string AssignmentKey(string participantCode, string taskCode) =>

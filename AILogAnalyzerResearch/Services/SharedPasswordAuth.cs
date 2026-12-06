@@ -8,34 +8,11 @@ public static class SharedPasswordAuth
     public const string ResearcherRole = "Researcher";
     public const string ParticipantRole = "Participant";
 
-    public static string? ResolveRole(string? submittedPassword, IConfiguration configuration) =>
-        ResolveRole(
-            submittedPassword,
-            configuration["Auth:ResearcherPassword"],
-            configuration["Auth:ParticipantPassword"]);
+    public static bool IsResearcherPassword(string? submittedPassword, IConfiguration configuration) =>
+        IsResearcherPassword(submittedPassword, configuration["Auth:ResearcherPassword"]);
 
-    public static string? ResolveRole(
-        string? submittedPassword,
-        string? researcherPassword,
-        string? participantPassword)
-    {
-        if (string.IsNullOrEmpty(submittedPassword))
-        {
-            return null;
-        }
-
-        if (Matches(submittedPassword, researcherPassword))
-        {
-            return ResearcherRole;
-        }
-
-        if (Matches(submittedPassword, participantPassword))
-        {
-            return ParticipantRole;
-        }
-
-        return null;
-    }
+    public static bool IsResearcherPassword(string? submittedPassword, string? configuredPassword) =>
+        !string.IsNullOrEmpty(submittedPassword) && Matches(submittedPassword, configuredPassword);
 
     public static string NormalizeLocalReturnUrl(string? returnUrl, string role)
     {

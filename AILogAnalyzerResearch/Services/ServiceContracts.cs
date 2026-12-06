@@ -2,11 +2,21 @@ using AILogAnalyzerResearch.Data;
 
 namespace AILogAnalyzerResearch.Services;
 
-public sealed class ResearchValidationException(string message) : Exception(message);
+public sealed class ResearchValidationException : Exception
+{
+    public ResearchValidationException(string message) : base(message) { }
+    public ResearchValidationException(string message, Exception innerException) : base(message, innerException) { }
+}
 
 public sealed class ResearchNotFoundException(string message) : Exception(message);
 
-public sealed record CreateParticipantRequest(string ParticipantCode, CourseCode Course, string? ResearchGroup);
+public sealed record RegisterParticipantRequest(
+    string Email,
+    string CourseCode,
+    string Password,
+    string ConfirmPassword);
+
+public sealed record ParticipantLoginRequest(string Email, string Password);
 
 public sealed record CreateCodingTaskRequest(string TaskCode, string Title, string? Description);
 
@@ -80,7 +90,7 @@ public sealed record ResearchOutcomeValue(string MetricName, decimal Value, deci
 public sealed record ParticipantResearchSummary(
     Guid ParticipantId,
     string ParticipantCode,
-    CourseCode Course,
+    string Course,
     string? ResearchGroup,
     int ReviewedPromptCount,
     IReadOnlyList<CategoryMetric> Categories,

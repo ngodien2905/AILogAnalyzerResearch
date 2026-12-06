@@ -11,6 +11,34 @@ public sealed class ResearchSubmissionService(
     private static readonly HashSet<string> AllowedExtensions =
         new([".java", ".cs", ".js", ".py", ".zip"], StringComparer.OrdinalIgnoreCase);
 
+    public async Task<SourceSubmission> SubmitForParticipantAsync(
+        Guid participantId,
+        Guid taskAssignmentId,
+        Stream content,
+        string fileName,
+        string? contentType,
+        bool isFinal,
+        CancellationToken cancellationToken = default)
+    {
+        await using (var db = await contextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            if (!await db.TaskAssignments.AnyAsync(
+                    item => item.Id == taskAssignmentId && item.ParticipantId == participantId,
+                    cancellationToken))
+            {
+                throw new ResearchNotFoundException("The selected task is not assigned to this participant.");
+            }
+        }
+
+        return await SubmitAsync(
+            taskAssignmentId,
+            content,
+            fileName,
+            contentType,
+            isFinal,
+            cancellationToken);
+    }
+
     public async Task<SourceSubmission> SubmitAsync(
         Guid taskAssignmentId,
         Stream content,
@@ -114,6 +142,21 @@ public sealed class ResearchSubmissionService(
             .Include(item => item.Assessment)
             .Include(item => item.TaskAssignment).ThenInclude(item => item.Participant)
             .Include(item => item.TaskAssignment).ThenInclude(item => item.CodingTask)
+            .OrderByDescending(item => item.SubmittedAt)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<SourceSubmission>> GetParticipantSubmissionsAsync(
+        Guid participantId,
+        Guid taskAssignmentId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await db.SourceSubmissions.AsNoTracking()
+            .Where(item =>
+                item.TaskAssignmentId == taskAssignmentId &&
+                item.TaskAssignment.ParticipantId == participantId)
+            .Include(item => item.Assessment)
             .OrderByDescending(item => item.SubmittedAt)
             .ToListAsync(cancellationToken);
     }

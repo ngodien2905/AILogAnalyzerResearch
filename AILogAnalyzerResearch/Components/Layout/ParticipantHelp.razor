@@ -1,0 +1,43 @@
+<button class="participant-help-launcher" type="button" @onclick="OpenGuide" aria-label="Mở hướng dẫn sử dụng">
+    <span aria-hidden="true">?</span>
+    <strong>Hướng dẫn</strong>
+</button>
+
+@if (isOpen)
+{
+    <div class="participant-help-overlay" role="presentation" @onclick="CloseGuide">
+        <section class="participant-help-dialog" role="dialog" aria-modal="true" aria-labelledby="participant-help-title" @onclick:stopPropagation="true">
+            <header>
+                <div>
+                    <span>Participant guide</span>
+                    <h2 id="participant-help-title">Đăng ký và nộp dữ liệu đúng quy trình</h2>
+                </div>
+                <button type="button" class="participant-help-close" @onclick="CloseGuide" aria-label="Đóng hướng dẫn">×</button>
+            </header>
+
+            <div class="participant-help-content">
+                <ol class="participant-help-steps">
+                    <li><span>1</span><div><strong>Đăng ký tài khoản</strong><p>Dùng đúng email nhận thư mời, nhập mã môn tối đa 6 ký tự và tạo mật khẩu ít nhất 8 ký tự. Hệ thống tự cấp Participant ID dạng P001.</p></div></li>
+                    <li><span>2</span><div><strong>Đăng nhập và chờ task</strong><p>Đăng nhập ở chế độ Participant. Nếu chưa thấy coding task, không đăng ký lại; hãy chờ researcher giao task.</p></div></li>
+                    <li><span>3</span><div><strong>Chọn đúng coding task</strong><p>Kiểm tra task đang chọn trước khi ghi interaction, import log hoặc upload source code.</p></div></li>
+                    <li><span>4</span><div><strong>Ghi AI interaction</strong><p>Lưu đầy đủ AI platform, plan, prompt và response; hoặc import file JSON, CSV, TXT tối đa 10 MB.</p></div></li>
+                    <li><span>5</span><div><strong>Upload source code</strong><p>Nộp file .java, .cs, .js, .py hoặc .zip tối đa 20 MB. Chỉ đánh dấu final khi đó là bản cuối cùng.</p></div></li>
+                </ol>
+
+                <p class="participant-help-privacy"><strong>Bảo mật:</strong> Không đưa mật khẩu, API key, số điện thoại hoặc dữ liệu cá nhân vào prompt và file tải lên.</p>
+            </div>
+
+            <footer>
+                <a class="btn-secondary" href="/guides/Huong_Dan_Dang_Ky_Va_Su_Dung_Web_Cho_Sinh_Vien.docx" download>Tải hướng dẫn Word</a>
+                <button class="btn-primary" type="button" @onclick="CloseGuide">Đã hiểu</button>
+            </footer>
+        </section>
+    </div>
+}
+
+@code {
+    private bool isOpen;
+
+    private void OpenGuide() => isOpen = true;
+    private void CloseGuide() => isOpen = false;
+}

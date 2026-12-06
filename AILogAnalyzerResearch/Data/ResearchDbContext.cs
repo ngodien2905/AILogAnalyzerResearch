@@ -20,8 +20,11 @@ public sealed class ResearchDbContext(DbContextOptions<ResearchDbContext> option
         modelBuilder.Entity<Participant>(entity =>
         {
             entity.HasIndex(x => x.ParticipantCode).IsUnique();
-            entity.Property(x => x.Course).HasConversion<string>().HasMaxLength(8);
+            entity.HasIndex(x => x.NormalizedEmail).IsUnique();
+            entity.Property(x => x.Course).HasMaxLength(6);
             entity.ToTable(table => table.HasCheckConstraint("ck_participant_code_not_blank", "participant_code <> ''"));
+            entity.ToTable(table => table.HasCheckConstraint("ck_participant_email_not_blank", "normalized_email <> ''"));
+            entity.ToTable(table => table.HasCheckConstraint("ck_participant_course_not_blank", "course <> ''"));
         });
 
         modelBuilder.Entity<CodingTask>(entity =>

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -56,12 +57,13 @@ builder.Services.AddDbContextFactory<ResearchDbContext>(options =>
 
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<LogImportService>();
+builder.Services.AddSingleton<IPasswordHasher<Participant>, PasswordHasher<Participant>>();
+builder.Services.AddScoped<ParticipantAccountService>();
 builder.Services.AddScoped<ResearchCatalogService>();
 builder.Services.AddScoped<ResearchInteractionService>();
 builder.Services.AddScoped<ResearchSubmissionService>();
 builder.Services.AddScoped<ResearchMetricsService>();
 builder.Services.AddScoped<ResearchExportService>();
-builder.Services.AddScoped<DemoDataSeeder>();
 builder.Services.AddSingleton<IFileStorageService>(services =>
 {
     var configuration = services.GetRequiredService<IConfiguration>();
@@ -90,8 +92,6 @@ await using (var scope = app.Services.CreateAsyncScope())
         await db.Database.EnsureCreatedAsync();
     }
 
-    var seeder = scope.ServiceProvider.GetRequiredService<DemoDataSeeder>();
-    await seeder.SeedAsync();
 }
 
 var forwardedHeadersOptions = new ForwardedHeadersOptions
@@ -120,32 +120,86 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
 
-app.MapPost("/auth/login", async (HttpContext httpContext, IConfiguration configuration) =>
+app.MapPost("/auth/researcher/login", async (HttpContext httpContext, IConfiguration configuration) =>
 {
     var form = await httpContext.Request.ReadFormAsync();
     var password = form["password"].ToString();
     var returnUrl = form["returnUrl"].ToString();
 
-    var role = SharedPasswordAuth.ResolveRole(password, configuration);
-    if (role is null)
+    if (!SharedPasswordAuth.IsResearcherPassword(password, configuration))
     {
         var query = string.IsNullOrWhiteSpace(returnUrl)
-            ? "/login?error=1"
-            : $"/login?error=1&ReturnUrl={Uri.EscapeDataString(returnUrl)}";
+            ? "/login?mode=researcher&error=1"
+            : $"/login?mode=researcher&error=1&ReturnUrl={Uri.EscapeDataString(returnUrl)}";
         return Results.Redirect(query);
     }
 
     var claims = new[]
     {
-        new Claim(ClaimTypes.Name, role),
-        new Claim(ClaimTypes.Role, role)
+        new Claim(ClaimTypes.NameIdentifier, "researcher"),
+        new Claim(ClaimTypes.Name, SharedPasswordAuth.ResearcherRole),
+        new Claim(ClaimTypes.Role, SharedPasswordAuth.ResearcherRole)
     };
     var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
     await httpContext.SignInAsync(
         CookieAuthenticationDefaults.AuthenticationScheme,
         new ClaimsPrincipal(identity));
 
-    return Results.Redirect(SharedPasswordAuth.NormalizeLocalReturnUrl(returnUrl, role));
+    return Results.Redirect(SharedPasswordAuth.NormalizeLocalReturnUrl(returnUrl, SharedPasswordAuth.ResearcherRole));
+});
+
+app.MapPost("/auth/participant/register", async (
+    HttpContext httpContext,
+    ParticipantAccountService accountService) =>
+{
+    var form = await httpContext.Request.ReadFormAsync();
+    var request = new RegisterParticipantRequest(
+        form["email"].ToString(),
+        form["courseCode"].ToString(),
+        form["password"].ToString(),
+        form["confirmPassword"].ToString());
+
+    try
+    {
+        var participant = await accountService.RegisterAsync(request, httpContext.RequestAborted);
+        return Results.Redirect($"/login?mode=participant&registered=true&participantCode={Uri.EscapeDataString(participant.ParticipantCode)}");
+    }
+    catch (ResearchValidationException exception)
+    {
+        return Results.Redirect($"/participant/register?error={Uri.EscapeDataString(exception.Message)}");
+    }
+});
+
+app.MapPost("/auth/participant/login", async (
+    HttpContext httpContext,
+    ParticipantAccountService accountService) =>
+{
+    var form = await httpContext.Request.ReadFormAsync();
+    var returnUrl = form["returnUrl"].ToString();
+    var participant = await accountService.AuthenticateAsync(
+        new ParticipantLoginRequest(form["email"].ToString(), form["password"].ToString()),
+        httpContext.RequestAborted);
+    if (participant is null)
+    {
+        var query = string.IsNullOrWhiteSpace(returnUrl)
+            ? "/login?mode=participant&error=1"
+            : $"/login?mode=participant&error=1&ReturnUrl={Uri.EscapeDataString(returnUrl)}";
+        return Results.Redirect(query);
+    }
+
+    var claims = new[]
+    {
+        new Claim(ClaimTypes.NameIdentifier, participant.Id.ToString()),
+        new Claim(ClaimTypes.Name, participant.ParticipantCode),
+        new Claim(ClaimTypes.Email, participant.Email),
+        new Claim(ClaimTypes.Role, SharedPasswordAuth.ParticipantRole)
+    };
+    var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+    await httpContext.SignInAsync(
+        CookieAuthenticationDefaults.AuthenticationScheme,
+        new ClaimsPrincipal(identity));
+
+    return Results.Redirect(SharedPasswordAuth.NormalizeLocalReturnUrl(returnUrl, SharedPasswordAuth.ParticipantRole));
 });
 
 app.MapPost("/auth/logout", async (HttpContext httpContext) =>
@@ -192,6 +246,8 @@ app.MapGet("/api/exports/research-dataset.xlsx", async Task<IResult> (
     return Results.File(export.Content, export.ContentType, export.FileName);
 })
 .RequireAuthorization(policy => policy.RequireRole(SharedPasswordAuth.ResearcherRole));
+
+app.MapGet("/healthz", () => Results.Ok(new { status = "ok" }));
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

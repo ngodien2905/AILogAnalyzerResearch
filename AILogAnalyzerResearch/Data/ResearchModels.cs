@@ -2,14 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace AILogAnalyzerResearch.Data;
 
-public enum CourseCode
-{
-    PRF,
-    PRO,
-    PRN,
-    SWP
-}
-
 public enum AiPlan
 {
     Unknown,
@@ -44,15 +36,26 @@ public sealed class Participant
 {
     public Guid Id { get; set; } = Guid.NewGuid();
 
-    [Required, StringLength(16)]
+    [Required, StringLength(32)]
     public string ParticipantCode { get; set; } = string.Empty;
 
-    public CourseCode Course { get; set; }
+    [Required, StringLength(254), EmailAddress]
+    public string Email { get; set; } = string.Empty;
+
+    [Required, StringLength(254)]
+    public string NormalizedEmail { get; set; } = string.Empty;
+
+    [Required, StringLength(512)]
+    public string PasswordHash { get; set; } = string.Empty;
+
+    [Required, StringLength(6)]
+    public string Course { get; set; } = string.Empty;
 
     [StringLength(40)]
     public string? ResearchGroup { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset? LastLoginAt { get; set; }
     public List<TaskAssignment> Assignments { get; set; } = [];
     public List<ResearchOutcome> Outcomes { get; set; } = [];
 }

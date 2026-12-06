@@ -1,5 +1,6 @@
 using AILogAnalyzerResearch.Data;
 using AILogAnalyzerResearch.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace AILogAnalyzerResearch.Tests;
@@ -36,5 +37,22 @@ internal sealed class MemoryFileStorageService : IFileStorageService
     {
         _files.Remove(reference);
         return Task.CompletedTask;
+    }
+}
+
+internal static class TestParticipantAccounts
+{
+    public static Task<Participant> RegisterAsync(
+        TestDbContextFactory factory,
+        string courseCode = "PRO",
+        string? email = null,
+        string password = "TestParticipant123!")
+    {
+        var service = new ParticipantAccountService(factory, new PasswordHasher<Participant>());
+        return service.RegisterAsync(new RegisterParticipantRequest(
+            email ?? $"participant-{Guid.NewGuid():N}@example.edu",
+            courseCode,
+            password,
+            password));
     }
 }

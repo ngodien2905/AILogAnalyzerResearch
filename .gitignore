@@ -5,6 +5,7 @@
 **/obj/
 **/*.user
 AILogAnalyzerResearch/App_Data/
+App_Data/
 
 # Local secrets and environment overrides
 .env

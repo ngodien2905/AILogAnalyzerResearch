@@ -10,7 +10,7 @@
     <div>
         <span class="eyebrow">Study setup</span>
         <h1>Participants &amp; coding tasks</h1>
-        <p>Create anonymous participant codes, define coding tasks and connect them through research assignments.</p>
+        <p>Participants create their own accounts from the survey invitation. Researchers define coding tasks and assign registered students.</p>
     </div>
 </div>
 
@@ -19,17 +19,7 @@
     <div class="alert @(messageIsError ? "alert-error" : "alert-success")">@message</div>
 }
 
-<div class="three-grid" style="margin-bottom:1rem">
-    <section class="card">
-        <div class="card-header"><div><h2>Add participant</h2><p>Use an anonymous research code</p></div></div>
-        <div class="card-body form-grid">
-            <div class="field full"><label for="participant-code">Participant code</label><input id="participant-code" class="control" maxlength="16" placeholder="e.g. P004" @bind="participantCode" @bind:event="oninput" /></div>
-            <div class="field"><label for="course">Course</label><select id="course" class="control" @bind="participantCourse">@foreach (var course in Enum.GetValues<CourseCode>()) { <option value="@course">@course</option> }</select></div>
-            <div class="field"><label for="research-group">Research group</label><input id="research-group" class="control" maxlength="40" placeholder="Optional" @bind="researchGroup" @bind:event="oninput" /></div>
-            <div class="full button-row"><button class="btn-primary" disabled="@isSaving" @onclick="CreateParticipantAsync">Create participant</button></div>
-        </div>
-    </section>
-
+<div class="split-grid" style="margin-bottom:1rem">
     <section class="card">
         <div class="card-header"><div><h2>Add coding task</h2><p>Define the activity being studied</p></div></div>
         <div class="card-body form-grid">
@@ -43,7 +33,7 @@
     <section class="card">
         <div class="card-header"><div><h2>Create assignment</h2><p>Link a participant to a task</p></div></div>
         <div class="card-body form-grid">
-            <div class="field full"><label for="assign-participant">Participant</label><select id="assign-participant" class="control" @bind="selectedParticipantId"><option value="@Guid.Empty">Select participant</option>@foreach (var participant in participants) { <option value="@participant.Id">@participant.ParticipantCode · @participant.Course</option> }</select></div>
+            <div class="field full"><label for="assign-participant">Registered participant</label><select id="assign-participant" class="control" @bind="selectedParticipantId"><option value="@Guid.Empty">Select participant</option>@foreach (var participant in participants) { <option value="@participant.Id">@participant.ParticipantCode · @participant.Course</option> }</select></div>
             <div class="field full"><label for="assign-task">Coding task</label><select id="assign-task" class="control" @bind="selectedTaskId"><option value="@Guid.Empty">Select coding task</option>@foreach (var task in tasks) { <option value="@task.Id">@task.TaskCode · @task.Title</option> }</select></div>
             <div class="full button-row"><button class="btn-primary" disabled="@isSaving" @onclick="AssignAsync">Assign task</button></div>
         </div>
@@ -58,14 +48,14 @@ else
 {
     <div class="split-grid">
         <section class="card">
-            <div class="card-header"><div><h2>Participant registry</h2><p>@participants.Count anonymous records</p></div><span class="badge badge-blue">@participants.Count total</span></div>
-            @if (participants.Count == 0) { <div class="empty-state">No participants have been created.</div> }
+            <div class="card-header"><div><h2>Registered participant accounts</h2><p>@participants.Count self-registered students</p></div><span class="badge badge-blue">@participants.Count total</span></div>
+            @if (participants.Count == 0) { <div class="empty-state">No students have registered from the survey invitation yet.</div> }
             else
             {
-                <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Course</th><th>Group</th><th>Created</th></tr></thead><tbody>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>Internal ID</th><th>Participant ID</th><th>Course</th><th>Account email</th><th>Registered</th></tr></thead><tbody>
                 @foreach (var participant in participants)
                 {
-                    <tr><td class="code">@participant.ParticipantCode</td><td><span class="badge badge-blue">@participant.Course</span></td><td>@(participant.ResearchGroup ?? "—")</td><td>@participant.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td></tr>
+                    <tr><td class="code" title="@participant.Id">@participant.Id.ToString("N")[..8]</td><td class="code">@participant.ParticipantCode</td><td><span class="badge badge-blue">@participant.Course</span></td><td>@participant.Email</td><td>@participant.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td></tr>
                 }
                 </tbody></table></div>
             }
@@ -91,9 +81,6 @@ else
     private IReadOnlyList<Participant> participants = [];
     private IReadOnlyList<CodingTask> tasks = [];
     private IReadOnlyList<TaskAssignment> assignments = [];
-    private string participantCode = string.Empty;
-    private CourseCode participantCourse = CourseCode.PRF;
-    private string? researchGroup;
     private string taskCode = string.Empty;
     private string taskTitle = string.Empty;
     private string? taskDescription;
@@ -116,16 +103,6 @@ else
         }
         catch (Exception exception) { SetMessage($"Could not load study setup: {exception.Message}", true); }
         finally { isLoading = false; }
-    }
-
-    private async Task CreateParticipantAsync()
-    {
-        await RunActionAsync(async () =>
-        {
-            var created = await CatalogService.CreateParticipantAsync(new(participantCode, participantCourse, researchGroup));
-            participantCode = string.Empty; researchGroup = null;
-            SetMessage($"Participant {created.ParticipantCode} was created.");
-        });
     }
 
     private async Task CreateTaskAsync()

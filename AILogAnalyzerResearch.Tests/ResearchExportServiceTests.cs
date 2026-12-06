@@ -14,7 +14,7 @@ public sealed class ResearchExportServiceTests
         var catalog = new ResearchCatalogService(factory);
         var interactionService = new ResearchInteractionService(factory, new LogImportService());
         var submissionService = new ResearchSubmissionService(factory, new MemoryFileStorageService());
-        var participant = await catalog.CreateParticipantAsync(new("P001", CourseCode.PRO, "Group A"));
+        var participant = await TestParticipantAccounts.RegisterAsync(factory);
         var assessedTask = await catalog.CreateCodingTaskAsync(new("T01", "Assessed at zero", null));
         var missingTask = await catalog.CreateCodingTaskAsync(new("T02", "Missing assessment", null));
         var assessedAssignment = await catalog.AssignAsync(participant.Id, assessedTask.Id);

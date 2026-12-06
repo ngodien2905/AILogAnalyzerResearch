@@ -6,7 +6,7 @@ Milestone 1 implements the target research dataset as an EF Core Code First mode
 
 | Table | Purpose | Important rule |
 | --- | --- | --- |
-| `participants` | Anonymous research participants | `participant_code` is unique |
+| `participants` | Participant accounts and research identifiers | Generated GUID primary key; normalized email and sequential participant code (`P001`, `P002`, ...) are unique; course code is uppercase and at most 6 characters |
 | `coding_tasks` | Programming tasks used by the study | `task_code` is unique |
 | `task_assignments` | Participant and task join | Participant and task pair is unique |
 | `ai_interactions` | Prompt response platform and time | Belongs to one assignment |
@@ -16,6 +16,8 @@ Milestone 1 implements the target research dataset as an EF Core Code First mode
 | `research_outcomes` | Optional pre test post test and survey values | Metric name is unique per participant |
 
 Research metrics such as prompt count debugging count and code generation proportion are calculated from valid reviewed interactions. They are not stored in a separate metrics table.
+
+Participant authentication stores a one-way ASP.NET password hash. Email is used only for login/account management and is intentionally omitted from research CSV/XLSX exports. The `AddParticipantAccounts` migration backfills older participant rows with a legacy marker so their existing codes and assignments are preserved. New registrations continue from the highest existing P-number.
 
 ## Rubric constraints
 
@@ -48,6 +50,26 @@ dotnet ef migrations has-pending-model-changes `
 ## Configure the database securely
 
 For local development use .NET user secrets instead of committing the password.
+
+### Project-isolated PostgreSQL 17
+
+On Windows, the repository includes a setup script that creates a separate local cluster under the ignored `AILogAnalyzerResearch/App_Data` directory. It listens only on `127.0.0.1:55432`, generates or prompts for a password, stores the connection string in .NET User Secrets, and applies the migration.
+
+```powershell
+.\scripts\Initialize-LocalPostgres.ps1
+```
+
+For unattended local setup, use `-GeneratePassword`. The generated password is saved only inside the user-secret connection string and is not printed or committed.
+
+```powershell
+.\scripts\Initialize-LocalPostgres.ps1 -GeneratePassword
+.\scripts\Stop-LocalPostgres.ps1
+.\scripts\Start-LocalPostgres.ps1
+```
+
+The installed PostgreSQL 17 binaries are expected under `C:\Program Files\PostgreSQL\17\bin`.
+
+### Existing PostgreSQL server
 
 ```powershell
 dotnet user-secrets set "ConnectionStrings:ResearchDb" `

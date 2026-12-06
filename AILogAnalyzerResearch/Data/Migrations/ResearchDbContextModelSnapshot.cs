@@ -246,19 +246,41 @@ namespace AILogAnalyzerResearch.Data.Migrations
 
                     b.Property<string>("Course")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("character varying(8)")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
                         .HasColumnName("course");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
+                    b.Property<DateTimeOffset?>("LastLoginAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_login_at");
+
+                    b.Property<string>("NormalizedEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("normalized_email");
+
                     b.Property<string>("ParticipantCode")
                         .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
                         .HasColumnName("participant_code");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("password_hash");
 
                     b.Property<string>("ResearchGroup")
                         .HasMaxLength(40)
@@ -268,6 +290,10 @@ namespace AILogAnalyzerResearch.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_participants_id");
 
+                    b.HasIndex("NormalizedEmail")
+                        .IsUnique()
+                        .HasDatabaseName("ix_participants_normalized_email");
+
                     b.HasIndex("ParticipantCode")
                         .IsUnique()
                         .HasDatabaseName("ix_participants_participant_code");
@@ -275,6 +301,10 @@ namespace AILogAnalyzerResearch.Data.Migrations
                     b.ToTable("participants", t =>
                         {
                             t.HasCheckConstraint("ck_participant_code_not_blank", "participant_code <> ''");
+
+                            t.HasCheckConstraint("ck_participant_course_not_blank", "course <> ''");
+
+                            t.HasCheckConstraint("ck_participant_email_not_blank", "normalized_email <> ''");
                         });
                 });
 
