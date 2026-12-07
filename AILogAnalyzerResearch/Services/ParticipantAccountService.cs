@@ -10,6 +10,68 @@ public sealed class ParticipantAccountService(
     IPasswordHasher<Participant> passwordHasher)
 {
     public const string LegacyPasswordMarker = "LEGACY_ACCOUNT_REQUIRES_REGISTRATION";
+    public const string SharedPasswordAccountMarker = "SHARED_PASSWORD_ACCOUNT";
+
+    public async Task<Participant> SignInOrCreateWithSharedPasswordAsync(
+        ParticipantSharedLoginRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var email = NormalizeEmail(request.Email);
+        var normalizedEmail = NormalizeEmailForLookup(email);
+        var courseCode = ParticipantCourseCatalog.NormalizeAndValidate(request.CourseCode);
+
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+            var participant = await db.Participants
+                .FirstOrDefaultAsync(item => item.NormalizedEmail == normalizedEmail, cancellationToken);
+
+            if (participant is not null)
+            {
+                if (participant.PasswordHash != SharedPasswordAccountMarker)
+                {
+                    // Move an existing personal-password account to the shared-password flow once.
+                    participant.Course = courseCode;
+                    participant.PasswordHash = SharedPasswordAccountMarker;
+                }
+                else if (!string.Equals(participant.Course, courseCode, StringComparison.Ordinal))
+                {
+                    throw new ResearchValidationException("The selected subject does not match this email account.");
+                }
+
+                participant.LastLoginAt = DateTimeOffset.UtcNow;
+                await db.SaveChangesAsync(cancellationToken);
+                return participant;
+            }
+
+            participant = new Participant
+            {
+                ParticipantCode = await GenerateNextParticipantCodeAsync(db, cancellationToken),
+                Email = email,
+                NormalizedEmail = normalizedEmail,
+                Course = courseCode,
+                PasswordHash = SharedPasswordAccountMarker,
+                LastLoginAt = DateTimeOffset.UtcNow
+            };
+            db.Participants.Add(participant);
+
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                return participant;
+            }
+            catch (DbUpdateException) when (attempt < 2)
+            {
+                // Another first login may have created the same email or P-number.
+            }
+            catch (DbUpdateException exception)
+            {
+                throw new ResearchValidationException("The participant account could not be created. Please try again.", exception);
+            }
+        }
+
+        throw new ResearchValidationException("The participant account could not be created. Please try again.");
+    }
 
     public async Task<Participant> RegisterAsync(
         RegisterParticipantRequest request,

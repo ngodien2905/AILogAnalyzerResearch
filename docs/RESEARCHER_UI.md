@@ -6,11 +6,11 @@ The Blazor researcher workspace covers the administrative workflow in Milestone 
 
 - `/` is the role-selection entry point.
 - `/researcher` shows participant, interaction, review, submission, and assessment progress.
-- `/researcher/participants` lists self-registered participant accounts, creates coding tasks and links participants to tasks.
+- `/researcher/participants` lists participant accounts created on first sign-in, creates coding tasks and links participants to tasks.
 - `/researcher/review` displays every AI interaction and supports category, validity, status, and reviewer notes.
 - `/researcher/assessments` lists source submissions and records the five-part 10-point coding rubric.
 - `/researcher/summary` compares reviewed AI-usage metrics, coding scores, and optional research outcomes. It also provides CSV and XLSX exports.
-- `/participant/register` creates an individual participant account from a survey invitation.
+- `/participant/login` accepts a valid email, an approved IT subject and the shared participant password; the first valid sign-in creates the participant account.
 - `/participant` uses the authenticated Participant GUID to show only that participant's tasks, logs and source submissions.
 
 The desktop researcher layout uses the full width remaining beside the fixed navigation sidebar; all researcher pages inherit this behavior from `ResearcherLayout`.

@@ -48,7 +48,7 @@ public sealed class Participant
     [Required, StringLength(512)]
     public string PasswordHash { get; set; } = string.Empty;
 
-    [Required, StringLength(6)]
+    [Required, StringLength(12)]
     public string Course { get; set; } = string.Empty;
 
     [StringLength(40)]

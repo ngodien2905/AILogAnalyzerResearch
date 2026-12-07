@@ -11,7 +11,13 @@ public static class SharedPasswordAuth
     public static bool IsResearcherPassword(string? submittedPassword, IConfiguration configuration) =>
         IsResearcherPassword(submittedPassword, configuration["Auth:ResearcherPassword"]);
 
+    public static bool IsParticipantPassword(string? submittedPassword, IConfiguration configuration) =>
+        IsParticipantPassword(submittedPassword, configuration["Auth:ParticipantPassword"]);
+
     public static bool IsResearcherPassword(string? submittedPassword, string? configuredPassword) =>
+        !string.IsNullOrEmpty(submittedPassword) && Matches(submittedPassword, configuredPassword);
+
+    public static bool IsParticipantPassword(string? submittedPassword, string? configuredPassword) =>
         !string.IsNullOrEmpty(submittedPassword) && Matches(submittedPassword, configuredPassword);
 
     public static string NormalizeLocalReturnUrl(string? returnUrl, string role)

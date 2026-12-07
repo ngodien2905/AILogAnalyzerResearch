@@ -10,7 +10,7 @@
     <div>
         <span class="eyebrow">Study setup</span>
         <h1>Participants &amp; coding tasks</h1>
-        <p>Participants create their own accounts from the survey invitation. Researchers define coding tasks and assign registered students.</p>
+        <p>Participant accounts are created on the first valid email sign-in. Researchers define coding tasks and manage assignments.</p>
     </div>
 </div>
 
@@ -48,8 +48,8 @@ else
 {
     <div class="split-grid">
         <section class="card">
-            <div class="card-header"><div><h2>Registered participant accounts</h2><p>@participants.Count self-registered students</p></div><span class="badge badge-blue">@participants.Count total</span></div>
-            @if (participants.Count == 0) { <div class="empty-state">No students have registered from the survey invitation yet.</div> }
+            <div class="card-header"><div><h2>Participant accounts</h2><p>@participants.Count students signed in</p></div><span class="badge badge-blue">@participants.Count total</span></div>
+            @if (participants.Count == 0) { <div class="empty-state">No students have signed in from the survey invitation yet.</div> }
             else
             {
                 <div class="table-wrap"><table class="data-table"><thead><tr><th>Internal ID</th><th>Participant ID</th><th>Course</th><th>Account email</th><th>Registered</th></tr></thead><tbody>

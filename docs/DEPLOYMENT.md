@@ -15,8 +15,9 @@ Set these environment variables in the Render service settings (never commit rea
 | `Supabase__StorageBucket` | Private bucket name (default `source-code`) |
 | `Database__ApplyMigrationsOnStartup` | `false` (schema is applied separately via EF migrations or `supabase/schema.sql`) |
 | `Auth__ResearcherPassword` | Shared password for `/researcher*`, `/api/exports/*`, and `/api/submissions/{id}/download` |
+| `Auth__ParticipantPassword` | Shared password sent to survey participants for `/participant/login` |
 
-Participants do not use a shared environment password. Each student registers an individual account with email, course code and password.
+Participants use the configured shared participant password. A valid email address and approved IT subject are still required; Gmail, university `.edu` addresses and other valid domains are accepted. The first valid sign-in creates the participant account and sequential P-number.
 
 ## Keep the deployed site on the latest code
 

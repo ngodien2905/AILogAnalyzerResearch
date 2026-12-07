@@ -14,6 +14,15 @@ public sealed class SharedPasswordAuthTests
     }
 
     [Fact]
+    public void Participant_password_matches_configured_value_and_rejects_wrong_input()
+    {
+        Assert.True(SharedPasswordAuth.IsParticipantPassword("participant-secret", "participant-secret"));
+        Assert.False(SharedPasswordAuth.IsParticipantPassword("wrong", "participant-secret"));
+        Assert.False(SharedPasswordAuth.IsParticipantPassword("", "participant-secret"));
+        Assert.False(SharedPasswordAuth.IsParticipantPassword("participant-secret", ""));
+    }
+
+    [Fact]
     public void NormalizeLocalReturnUrl_allows_only_local_paths()
     {
         Assert.Equal("/researcher/review", SharedPasswordAuth.NormalizeLocalReturnUrl("/researcher/review", SharedPasswordAuth.ResearcherRole));

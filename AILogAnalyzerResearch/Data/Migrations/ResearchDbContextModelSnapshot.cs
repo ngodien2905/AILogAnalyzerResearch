@@ -246,8 +246,8 @@ namespace AILogAnalyzerResearch.Data.Migrations
 
                     b.Property<string>("Course")
                         .IsRequired()
-                        .HasMaxLength(6)
-                        .HasColumnType("character varying(6)")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
                         .HasColumnName("course");
 
                     b.Property<DateTimeOffset>("CreatedAt")

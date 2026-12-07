@@ -19,7 +19,7 @@
 - [x] AI log JSON CSV and TXT import validation
 - [x] Source file storage abstraction
 - [x] Research metrics queries
-- [x] Remove participant/course seed data so registrations start from real survey respondents
+- [x] Remove participant/course seed data so accounts start from real survey respondents
 - [x] Automated service tests
 
 ## Milestone 3 Researcher Interface
@@ -32,9 +32,9 @@
 
 ## Milestone 4 Student Interface
 
-- [x] Participant self-registration with generated GUID key and sequential research ID (`P001`, `P002`, ...)
+- [x] Participant first-login provisioning with generated GUID key and sequential research ID (`P001`, `P002`, ...)
 - [x] Email/password participant login and participant-scoped data access
-- [x] Student-entered uppercase course code with six-character limit
+- [x] Approved information technology subject dropdown with code-first support for 12-character codes
 - [x] Assigned-task selection without a cross-participant selector
 - [x] Manual AI interaction submission
 - [x] JSON CSV and TXT import
@@ -60,5 +60,5 @@
 ## Milestone 7 End to End Verification
 
 - [ ] Test the three workflows described in the research document
-- [x] Validate researcher full-width layout and participant registration form constraints
+- [x] Validate researcher full-width layout and Participant email/shared-password sign-in constraints
 - [ ] Run production build and deployment smoke test

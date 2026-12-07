@@ -1,59 +1,9 @@
 @page "/participant/register"
+@inject NavigationManager Navigation
 
-<PageTitle>Participant registration</PageTitle>
-
-<section class="auth-shell register-shell">
-    <div class="auth-intro">
-        <span class="eyebrow">Survey participant</span>
-        <h1>Create your participant account</h1>
-        <p>Use the email address that received the survey invitation. The system assigns your research ID automatically and uses your email only for account sign-in.</p>
-    </div>
-
-    <div class="card auth-card">
-        <div class="card-header">
-            <div><h2>Registration details</h2><p>Your participant ID will be generated in the P001, P002, ... format</p></div>
-        </div>
-        <div class="card-body stack">
-            @if (!string.IsNullOrWhiteSpace(Error))
-            {
-                <div class="alert alert-error">@Error</div>
-            }
-
-            <form method="post" action="/auth/participant/register" class="form-grid">
-                <div class="field full">
-                    <label for="register-email">Email address</label>
-                    <input id="register-email" class="control" type="email" name="email" maxlength="254" autocomplete="email" required autofocus />
-                    <small>This becomes your unique login name. It is not included in research exports.</small>
-                </div>
-                <div class="field full">
-                    <label for="register-course-code">Course code</label>
-                    <input id="register-course-code" class="control uppercase-input" name="courseCode" maxlength="6" pattern="[A-Za-z0-9_-]{1,6}" autocomplete="off" required oninput="this.value=this.value.toUpperCase()" placeholder="e.g. PRN221" />
-                    <small>Maximum 6 characters.</small>
-                </div>
-                <div class="field">
-                    <label for="register-password">Password</label>
-                    <input id="register-password" class="control" type="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required />
-                </div>
-                <div class="field">
-                    <label for="register-confirm-password">Confirm password</label>
-                    <input id="register-confirm-password" class="control" type="password" name="confirmPassword" minlength="8" maxlength="128" autocomplete="new-password" required />
-                </div>
-                <div class="full identity-note">
-                    <strong>How you are identified</strong>
-                    <span>The database keeps a GUID as the internal key and automatically assigns a research-facing ID such as P001. Email is unique and is used for login.</span>
-                </div>
-                <div class="full button-row">
-                    <button type="submit" class="btn-primary">Create participant account</button>
-                    <a class="btn-secondary" href="/participant/login">Already registered</a>
-                </div>
-            </form>
-        </div>
-    </div>
-</section>
-
-<ParticipantHelp @rendermode="InteractiveServer" />
+<PageTitle>Participant sign in</PageTitle>
 
 @code {
-    [SupplyParameterFromQuery(Name = "error")]
-    public string? Error { get; set; }
+    protected override void OnInitialized() =>
+        Navigation.NavigateTo("/participant/login", replace: true);
 }

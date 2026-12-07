@@ -18,6 +18,8 @@ public sealed record RegisterParticipantRequest(
 
 public sealed record ParticipantLoginRequest(string Email, string Password);
 
+public sealed record ParticipantSharedLoginRequest(string Email, string CourseCode);
+
 public sealed record CreateCodingTaskRequest(string TaskCode, string Title, string? Description);
 
 public sealed record CreateInteractionRequest(

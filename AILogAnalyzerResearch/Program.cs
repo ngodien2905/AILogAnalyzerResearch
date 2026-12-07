@@ -148,42 +148,36 @@ app.MapPost("/auth/researcher/login", async (HttpContext httpContext, IConfigura
     return Results.Redirect(SharedPasswordAuth.NormalizeLocalReturnUrl(returnUrl, SharedPasswordAuth.ResearcherRole));
 });
 
-app.MapPost("/auth/participant/register", async (
-    HttpContext httpContext,
-    ParticipantAccountService accountService) =>
-{
-    var form = await httpContext.Request.ReadFormAsync();
-    var request = new RegisterParticipantRequest(
-        form["email"].ToString(),
-        form["courseCode"].ToString(),
-        form["password"].ToString(),
-        form["confirmPassword"].ToString());
-
-    try
-    {
-        var participant = await accountService.RegisterAsync(request, httpContext.RequestAborted);
-        return Results.Redirect($"/participant/login?registered=true&participantCode={Uri.EscapeDataString(participant.ParticipantCode)}");
-    }
-    catch (ResearchValidationException exception)
-    {
-        return Results.Redirect($"/participant/register?error={Uri.EscapeDataString(exception.Message)}");
-    }
-});
-
 app.MapPost("/auth/participant/login", async (
     HttpContext httpContext,
-    ParticipantAccountService accountService) =>
+    ParticipantAccountService accountService,
+    IConfiguration configuration) =>
 {
     var form = await httpContext.Request.ReadFormAsync();
     var returnUrl = form["returnUrl"].ToString();
-    var participant = await accountService.AuthenticateAsync(
-        new ParticipantLoginRequest(form["email"].ToString(), form["password"].ToString()),
-        httpContext.RequestAborted);
-    if (participant is null)
+    if (!SharedPasswordAuth.IsParticipantPassword(form["password"].ToString(), configuration))
+    {
+        const string error = "Invalid email or participant password.";
+        var query = string.IsNullOrWhiteSpace(returnUrl)
+            ? $"/participant/login?error={Uri.EscapeDataString(error)}"
+            : $"/participant/login?error={Uri.EscapeDataString(error)}&ReturnUrl={Uri.EscapeDataString(returnUrl)}";
+        return Results.Redirect(query);
+    }
+
+    Participant participant;
+    try
+    {
+        participant = await accountService.SignInOrCreateWithSharedPasswordAsync(
+            new ParticipantSharedLoginRequest(
+                form["email"].ToString(),
+                form["courseCode"].ToString()),
+            httpContext.RequestAborted);
+    }
+    catch (ResearchValidationException exception)
     {
         var query = string.IsNullOrWhiteSpace(returnUrl)
-            ? "/participant/login?error=1"
-            : $"/participant/login?error=1&ReturnUrl={Uri.EscapeDataString(returnUrl)}";
+            ? $"/participant/login?error={Uri.EscapeDataString(exception.Message)}"
+            : $"/participant/login?error={Uri.EscapeDataString(exception.Message)}&ReturnUrl={Uri.EscapeDataString(returnUrl)}";
         return Results.Redirect(query);
     }
 

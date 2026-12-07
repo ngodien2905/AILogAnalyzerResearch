@@ -10,3 +10,6 @@ App_Data/
 # Local secrets and environment overrides
 .env
 appsettings.Local.json
+
+# Microsoft Office temporary lock files
+~$*.docx

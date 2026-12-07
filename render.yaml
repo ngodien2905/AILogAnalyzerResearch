@@ -22,3 +22,5 @@ services:
         value: "false"
       - key: Auth__ResearcherPassword
         sync: false
+      - key: Auth__ParticipantPassword
+        sync: false

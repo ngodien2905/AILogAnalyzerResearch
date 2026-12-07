@@ -7,7 +7,7 @@ A lightweight research-support web application for collecting and reviewing how 
 | Milestone | Status | Summary |
 | --- | --- | --- |
 | 1. Database Code First | Complete | Eight-entity EF Core model, participant-account migration and snake-case PostgreSQL schema |
-| 2. Application services | Complete | Registration/login, catalog, log import, storage, review, submission, assessment and metrics |
+| 2. Application services | Complete | Email/shared-password sign-in, catalog, log import, storage, review, submission, assessment and metrics |
 | 3. Researcher interface | Complete | Full-width dashboard, registered-participant/task management, review and rubric assessment |
 | 4. Participant interface | Complete | Individual account, assignment-scoped logs and source upload |
 | 5. Metrics and export | Complete | Participant summary, research outcomes, CSV/XLSX export and explicit missing-value handling |
@@ -19,7 +19,7 @@ Detailed checklist: [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md)
 ## Role workspaces
 
 - `/` — choose Participant or Researcher workspace.
-- `/participant/register` — register from the survey invitation using email, course code and password. The system assigns `P001`, `P002`, ... automatically.
+- `/participant/login` — sign in with a valid email, select an approved IT subject and use the shared participant password. The first successful sign-in assigns `P001`, `P002`, ... automatically.
 - `/participant` — view only the signed-in participant's assigned tasks, record/import AI interactions and upload source code.
 - `/researcher` — view collection and review progress.
 - `/researcher/participants` — manage participants, coding tasks and assignments.
@@ -27,13 +27,13 @@ Detailed checklist: [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md)
 - `/researcher/assessments` — download source submissions and save the 10-point rubric.
 - `/researcher/summary` — compare AI-usage metrics, coding scores and outcomes, then export the research dataset.
 
-Participant accounts use a generated GUID as the internal database key. Email is the unique login identifier, while an automatically generated sequential code (`P001`, `P002`, ...) is used in the research workflow. Participant email and password hash are excluded from research exports. Researcher access continues to use the configured researcher password.
+Participant accounts use a generated GUID as the internal database key. A normalized valid email is the unique login identifier, while an automatically generated sequential code (`P001`, `P002`, ...) is used in the research workflow. Participant email and authentication markers are excluded from research exports. Participant and Researcher access use separate configured shared passwords.
 
 ## Implemented research workflow
 
-1. The study team emails the survey and `/participant/register` link to students.
-2. A student registers with an email, course code (uppercase, maximum six characters) and password. The system generates the internal GUID and the next participant code (`P001`, `P002`, ...).
-3. A researcher sees the registered account, creates a coding task and assigns it to the participant.
+1. The study team emails the survey, `/participant/login` link and shared participant password to students.
+2. A student enters a valid email address, selects an approved IT subject and uses the shared participant password. Gmail, university `.edu` addresses and other valid domains are accepted. On the first successful sign-in, the system generates the internal GUID and the next participant code (`P001`, `P002`, ...).
+3. A researcher sees the participant account, creates a coding task and assigns it to the participant.
 4. The participant signs in, records/imports AI interactions and uploads `.java`, `.cs`, `.js`, `.py` or `.zip` source files.
 5. The researcher checks validity, assigns an AI-usage category and records the coding rubric.
 6. Metrics include only interactions that are both valid and reviewed.

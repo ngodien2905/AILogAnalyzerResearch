@@ -6,7 +6,7 @@ Milestone 1 implements the target research dataset as an EF Core Code First mode
 
 | Table | Purpose | Important rule |
 | --- | --- | --- |
-| `participants` | Participant accounts and research identifiers | Generated GUID primary key; normalized email and sequential participant code (`P001`, `P002`, ...) are unique; course code is uppercase and at most 6 characters |
+| `participants` | Participant accounts and research identifiers | Generated GUID primary key; normalized valid email and sequential participant code (`P001`, `P002`, ...) are unique; approved IT subject codes support up to 12 characters |
 | `coding_tasks` | Programming tasks used by the study | `task_code` is unique |
 | `task_assignments` | Participant and task join | Participant and task pair is unique |
 | `ai_interactions` | Prompt response platform and time | Belongs to one assignment |
@@ -17,7 +17,7 @@ Milestone 1 implements the target research dataset as an EF Core Code First mode
 
 Research metrics such as prompt count debugging count and code generation proportion are calculated from valid reviewed interactions. They are not stored in a separate metrics table.
 
-Participant authentication stores a one-way ASP.NET password hash. Email is used only for login/account management and is intentionally omitted from research CSV/XLSX exports. The `AddParticipantAccounts` migration backfills older participant rows with a legacy marker so their existing codes and assignments are preserved. New registrations continue from the highest existing P-number.
+Participant authentication checks the configured shared password and stores only an account-flow marker on each participant row. Email is used only for login/account management and is intentionally omitted from research CSV/XLSX exports. The `AddParticipantAccounts` migration preserves older participant codes and assignments, while the first shared-password sign-in migrates an existing email account without changing its P-number. New accounts continue from the highest existing P-number.
 
 ## Rubric constraints
 
