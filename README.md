@@ -19,7 +19,7 @@ Detailed checklist: [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md)
 ## Role workspaces
 
 - `/` — choose Participant or Researcher workspace.
-- `/participant/login` — sign in with a valid email, select an approved IT subject and use the shared participant password. The first successful sign-in assigns `P001`, `P002`, ... automatically.
+- `/participant/login` — sign in with a valid email, select an approved IT subject and use the shared participant password. The first successful sign-in assigns `P001`, `P002`, ... automatically and immediately assigns the default `CHECKING` task.
 - `/participant` — view only the signed-in participant's assigned tasks, record/import AI interactions and upload source code.
 - `/researcher` — view collection and review progress.
 - `/researcher/participants` — manage participants, coding tasks and assignments.
@@ -33,7 +33,7 @@ Participant accounts use a generated GUID as the internal database key. A normal
 
 1. The study team emails the survey, `/participant/login` link and shared participant password to students.
 2. A student enters a valid email address, selects an approved IT subject and uses the shared participant password. Gmail, university `.edu` addresses and other valid domains are accepted. On the first successful sign-in, the system generates the internal GUID and the next participant code (`P001`, `P002`, ...).
-3. A researcher sees the participant account, creates a coding task and assigns it to the participant.
+3. Every participant receives the default `CHECKING` task automatically on first sign-in. Researchers can also create and assign additional tasks.
 4. The participant signs in, records/imports AI interactions and uploads `.java`, `.cs`, `.js`, `.py` or `.zip` source files.
 5. The researcher checks validity, assigns an AI-usage category and records the coding rubric.
 6. Metrics include only interactions that are both valid and reviewed.
@@ -59,7 +59,7 @@ dotnet restore
 dotnet run --project AILogAnalyzerResearch/AILogAnalyzerResearch.csproj --launch-profile https
 ```
 
-Open `https://localhost:7141`. Without a PostgreSQL connection string, the application starts with an empty in-memory database. It does not seed courses, participants or assignments.
+Open `https://localhost:7141`. Without a PostgreSQL connection string, the application starts with an empty in-memory database. It does not seed courses or participants; the default `CHECKING` task is created on first participant sign-in and assigned immediately.
 
 ## Use PostgreSQL
 

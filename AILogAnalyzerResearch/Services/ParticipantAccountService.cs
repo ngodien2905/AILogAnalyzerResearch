@@ -9,6 +9,9 @@ public sealed class ParticipantAccountService(
     IDbContextFactory<ResearchDbContext> contextFactory,
     IPasswordHasher<Participant> passwordHasher)
 {
+    public const string DefaultTaskCode = "CHECKING";
+    public const string DefaultTaskTitle = "Checking";
+
     public const string LegacyPasswordMarker = "LEGACY_ACCOUNT_REQUIRES_REGISTRATION";
     public const string SharedPasswordAccountMarker = "SHARED_PASSWORD_ACCOUNT";
 
@@ -41,6 +44,7 @@ public sealed class ParticipantAccountService(
 
                 participant.LastLoginAt = DateTimeOffset.UtcNow;
                 await db.SaveChangesAsync(cancellationToken);
+                await EnsureDefaultCheckingAssignmentAsync(participant.Id, cancellationToken);
                 return participant;
             }
 
@@ -58,6 +62,7 @@ public sealed class ParticipantAccountService(
             try
             {
                 await db.SaveChangesAsync(cancellationToken);
+                await EnsureDefaultCheckingAssignmentAsync(participant.Id, cancellationToken);
                 return participant;
             }
             catch (DbUpdateException) when (attempt < 2)
@@ -71,6 +76,55 @@ public sealed class ParticipantAccountService(
         }
 
         throw new ResearchValidationException("The participant account could not be created. Please try again.");
+    }
+
+    private async Task EnsureDefaultCheckingAssignmentAsync(Guid participantId, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+            var task = await db.CodingTasks.FirstOrDefaultAsync(
+                item => item.TaskCode == DefaultTaskCode,
+                cancellationToken);
+
+            if (task is null)
+            {
+                task = new CodingTask
+                {
+                    TaskCode = DefaultTaskCode,
+                    Title = DefaultTaskTitle,
+                    Description = "Default checking task automatically assigned to every participant.",
+                    IsActive = true
+                };
+                db.CodingTasks.Add(task);
+            }
+            else if (!task.IsActive)
+            {
+                task.IsActive = true;
+            }
+
+            var alreadyAssigned = await db.TaskAssignments.AnyAsync(
+                item => item.ParticipantId == participantId && item.CodingTaskId == task.Id,
+                cancellationToken);
+            if (alreadyAssigned)
+            {
+                if (db.ChangeTracker.HasChanges()) await db.SaveChangesAsync(cancellationToken);
+                return;
+            }
+
+            db.TaskAssignments.Add(new TaskAssignment { ParticipantId = participantId, CodingTaskId = task.Id });
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                return;
+            }
+            catch (DbUpdateException) when (attempt < 2)
+            {
+                // Another participant login may have created the default task or assignment concurrently.
+            }
+        }
+
+        throw new ResearchValidationException("The default Checking task could not be assigned. Please sign in again.");
     }
 
     public async Task<Participant> RegisterAsync(
